@@ -91,24 +91,6 @@ curl -s http://localhost:8080/parcels/P001
 
 - The clock and the database session are dependencies, so every time-based rule is tested against a fixed clock.
 
-## Verified on this build
-
-Run on 2026-12-16 with Docker 29.8.0 on Windows 11. The image was tagged `valetline-q2` and the host port was 8080, the
-volume was `valetline-q2-data`, and the env-file was a copy of `.env.example`.
-| Check | Result |
-|---|---|
-| `docker build` | succeeds; image **<size> MB** |
-| `GET /healthz` from the host | `{"status":"ok"}` 200 |
-| `GET /towers/A/doors` from the host | 48 doors, `free` 48 |
-| the same two from another container (`docker run --rm --entrypoint python <image> -c "…urlopen('http://host.docker.internal:<port>/…')"`) | `b'{"status":"ok"}'` and `48 48` |
-| drop 1 (1) and 2 (2), `docker rm -f`, run again on the same volume | `GET /parcels/<id 1>` byte-identical before and after; the holding doors identical apart from dwell; the code issued before the restart then opens 1 (200), and a second time is `code-used` (409) |
-| `FREE_WINDOW_HOURS=24` in a copy of the env-file, container removed and run again | `GET /settings` → `{"free_window_hours":24,…}`; the same image id; a new drop expires 24 h after it |
-| `docker logs` | one line per request (`request method=… path=… status=… request_id=…`) and one per event (`event kind=dropped parcel_id=<id> door=<door>`); the pickup code appears 0 times; no resident name appears |
-| `docker diff` | only `A /data` (the volume's mount point); nothing written under `/app` |
-| `pip freeze` in the image | equals `requirements.lock`: 17 packages, ignoring pip/setuptools/wheel |
-| `find /app -name __pycache__ -o -name '*.db' -o -name sandbox -o -name tests` in the image | prints nothing |
-| The two build-and-run commands alone (`docker run -p 8080:8080 lockerline`, no env-file) | health 200 and the wall answers. Without the env-file the database path falls back to `./lockerline.db` inside the container, so use the env-file and the volume for data that must survive. |
-
 <!-- learntube:start -->
 ---
 
